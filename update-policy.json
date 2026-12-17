@@ -3,7 +3,7 @@
   "platform": "windows",
   "channel": "stable",
   "minimum_version": "1.0.0",
-  "latest_version": "1.1.0",
+  "latest_version": "1.2.0",
   "download_url": "https://github.com/osjaeyoung/epicseven-rta-recorder/releases/latest",
   "message": ""
 }

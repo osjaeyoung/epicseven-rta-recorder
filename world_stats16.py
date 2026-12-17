@@ -109,7 +109,7 @@ def publish(archive):
         if signatures.get(archive)==signature and all((archive/x).is_file() for x in (REPORT_NAME,LIVE,SIGNAL)):return False
         tpl,H=assets()
         base=get(seed) if seedkey else {}
-        rows=list(base.get('older',[]))
+        rows=[r for r in base.get('older',[]) if r.get('s')!='cap']
         old=cached.get(archive,{})
         current={}
         seen=set()
@@ -126,7 +126,7 @@ def publish(archive):
                     seen.add(v['id']); rows.append(dict(v))
             except (ValueError,TypeError,KeyError,AttributeError,IndexError,OverflowError):
                 invalid+=1
-        rows.sort(key=lambda r:(r['t'],int(r['id']) if r['s']=='cap' else 0))
+        rows.sort(key=lambda r:r['t'])
         for i,r in enumerate(rows,1):r['n']=i
         snapshot=dict(matches=rows,pending=pending,dupes=dupes,invalid=invalid,revision=time.time_ns()//1000)
         html=tpl.replace('/*__DATA__*/',encode(dict(snapshot,heroes=H)))

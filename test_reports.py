@@ -1,11 +1,13 @@
 """Offline tests of the passive recorder's statistics worker and handover."""
 from pathlib import Path
 import tempfile
+import json
 import threading
 import unittest
 from unittest.mock import Mock, patch
 
 import main
+import world_stats16 as stats
 
 
 class ReportIntegration(unittest.TestCase):
@@ -21,6 +23,28 @@ class ReportIntegration(unittest.TestCase):
         self.calls.append((root, threading.current_thread()))
         (root / main.REPORT_NAME).write_text("ok", encoding="utf-8")
         self.published.set()
+
+    def test_legacy_captures_excluded_from_dashboard_and_live_updates(self):
+        self.root.mkdir()
+        seed = self.root / stats.SOURCE
+        seed.write_text(json.dumps({"older": [
+            {"s": "cap", "id": "hidden-fixture"},
+            {"s": "log", "id": "log-fixture", "t": "2026-01-01", "n": 9},
+        ]}), encoding="utf8")
+        record = self.root / "2026-01-02" / "match" / "기록.json"
+        record.parent.mkdir(parents=True)
+        for outcome, count in [("pending", 1), ("win", 2)]:
+            record.write_text(json.dumps({"startedAt": "2026-01-02T14:00:00+09:00",
+                                           "outcome": outcome}), encoding="utf8")
+            self.assertTrue(stats.publish(self.root))
+            feed = (self.root / stats.LIVE).read_text(encoding="utf8")
+            rows = json.loads(feed.removeprefix("window.arenaLoad(").removesuffix(");"))["matches"]
+            self.assertEqual([r["n"] for r in rows], list(range(1, count + 1)))
+            self.assertEqual([r["s"] for r in rows], ["log", "auto"][:count])
+            html = (self.root / stats.REPORT_NAME).read_text(encoding="utf8")
+            self.assertNotIn("hidden-fixture", html)
+            self.assertNotIn("선별 캡처", html)
+            self.assertIn("양 팀 비교", html)
 
     def test_start_periodic_retry_and_final_pass(self):
         watch = main.Monitor(self.root)
