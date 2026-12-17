@@ -109,7 +109,7 @@ def publish(archive):
         if signatures.get(archive)==signature and all((archive/x).is_file() for x in (REPORT_NAME,LIVE,SIGNAL)):return False
         tpl,H=assets()
         base=get(seed) if seedkey else {}
-        rows=[r for r in base.get('older',[]) if r.get('s')!='cap']
+        rows=[]  # Only matches captured by this recorder. Keep the correction metadata above.
         old=cached.get(archive,{})
         current={}
         seen=set()

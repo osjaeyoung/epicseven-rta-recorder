@@ -24,7 +24,7 @@ class ReportIntegration(unittest.TestCase):
         (root / main.REPORT_NAME).write_text("ok", encoding="utf-8")
         self.published.set()
 
-    def test_legacy_captures_excluded_from_dashboard_and_live_updates(self):
+    def test_only_auto_matches_in_dashboard_and_live_updates(self):
         self.root.mkdir()
         seed = self.root / stats.SOURCE
         seed.write_text(json.dumps({"older": [
@@ -33,16 +33,20 @@ class ReportIntegration(unittest.TestCase):
         ]}), encoding="utf8")
         record = self.root / "2026-01-02" / "match" / "기록.json"
         record.parent.mkdir(parents=True)
-        for outcome, count in [("pending", 1), ("win", 2)]:
+        for outcome, count in [("pending", 0), ("win", 1)]:
             record.write_text(json.dumps({"startedAt": "2026-01-02T14:00:00+09:00",
                                            "outcome": outcome}), encoding="utf8")
             self.assertTrue(stats.publish(self.root))
             feed = (self.root / stats.LIVE).read_text(encoding="utf8")
             rows = json.loads(feed.removeprefix("window.arenaLoad(").removesuffix(");"))["matches"]
             self.assertEqual([r["n"] for r in rows], list(range(1, count + 1)))
-            self.assertEqual([r["s"] for r in rows], ["log", "auto"][:count])
+            self.assertEqual([r["s"] for r in rows], ["auto"] * count)
             html = (self.root / stats.REPORT_NAME).read_text(encoding="utf8")
-            self.assertNotIn("hidden-fixture", html)
+            for payload in (html, feed):
+                self.assertNotIn("hidden-fixture", payload)
+                self.assertNotIn("log-fixture", payload)
+            self.assertNotIn("밴픽 도우미", html)
+            self.assertNotIn('id="sources"', html)
             self.assertNotIn("선별 캡처", html)
             self.assertIn("양 팀 비교", html)
 

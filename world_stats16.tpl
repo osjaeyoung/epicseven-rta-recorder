@@ -28,7 +28,7 @@
 <div id="stamp"></div></div></section>
 <nav><div class="wrap" id="tabs"><button data-tab="home">종합 전적</button><button data-tab="heroes">영웅 분석</button><button data-tab="teams">조합 · 상대 분석</button><button data-tab="bans">밴 분석</button><button data-tab="games">경기 기록</button></div></nav>
 <main class="wrap">
-<div class="filters"><div class="seg" id="sources" hidden></div>
+<div class="filters">
 <div class="controls"><select id="period" aria-label="조회 기간"></select><select id="order" aria-label="선후픽"><option value="all">선후픽 전체</option><option value="first">선픽</option><option value="second">후픽</option><option value="unknown">미확인</option></select><button class="reset" data-action="reset">초기화</button></div></div>
 <div id="stage"></div>
 <footer><div id="foot"></div><a href="https://epic7.onstove.com/ko/gg/herorecord" target="_blank" rel="noopener noreferrer">공식 영웅 분석 ↗</a></footer>

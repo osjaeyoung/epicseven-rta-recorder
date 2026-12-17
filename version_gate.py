@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 APP_ID = "rta-passive-recorder"
 POLICY_URL = "https://raw.githubusercontent.com/osjaeyoung/epicseven-rta-recorder/main/update-policy.json"
 TIMEOUT = 3

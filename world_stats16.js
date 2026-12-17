@@ -1,10 +1,10 @@
 'use strict';
 const $=s=>document.querySelector(s), $all=s=>[...document.querySelectorAll(s)], DB=JSON.parse($('#pool').textContent), H=DB.heroes, all=visibleMatches(DB.matches);
 function visibleMatches(rows){
- return rows.filter(r=>r.s!=='cap').map((r,i)=>({...r,n:i+1}))
+ return rows.filter(r=>r.s==='auto').map((r,i)=>({...r,n:i+1}))
 }
 const icon=k=>'<svg class="ic" aria-hidden="true"><use href="#'+k+'"/></svg>',esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])), label=c=>H[c]?.name||'미확인', sn=c=>H[c]?.short||'미확인';
-const srcname={all:'전체',auto:'자동 기록',log:'밴픽 도우미'},roles={warrior:'전사',mage:'마도사',manauser:'정령사',assassin:'도적',ranger:'사수',knight:'기사'},elms={ice:'냉기',fire:'화염',wind:'자연',dark:'암속성',light:'광속성',aether:'에테르'};
+const sourceLabel='자동 기록',roles={warrior:'전사',mage:'마도사',manauser:'정령사',assassin:'도적',ranger:'사수',knight:'기사'},elms={ice:'냉기',fire:'화염',wind:'자연',dark:'암속성',light:'광속성',aether:'에테르'};
 const nfmt=n=>n==null?'—':n.toLocaleString('ko-KR'), won=a=>a.reduce((s,r)=>s+Number(r.win),0),pct=(x,n)=>n?(x*100/n).toFixed(1)+'%':'—',wr=a=>pct(won(a),a.length),wl=a=>a.length?won(a)+'승 '+(a.length-won(a))+'패':'—',rate=a=>a.length?won(a)/a.length:-1;
 const order=r=>r.first===null?'미확인':r.first?'선픽':'후픽', stamp=r=>r.t?r.t.slice(5,16).replace('-','/'):'#'+r.id,vs='<span class="vs">VS</span>',gap='<div class="gap"></div>', empty=(txt='선택한 조건에 해당하는 기록이 없습니다.')=>'<div class="empty">'+esc(txt)+'</div>';
 const btn=(k,v,title,cls='')=>'<button type="button" data-'+k+'="'+esc(v)+'" class="'+cls+'">'+title+'</button>',panel=(s,c='')=>'<section class="panel '+c+'">'+s+'</section>',head=(title,other='',cl='')=>'<div class="head '+cl+'"><h2>'+title+'</h2>'+other+'</div>',note=t=>'<div class="note">'+t+'</div>',more=(k,t='전체 보기')=>btn('tab',k,t+icon('arrow'),'link');
@@ -69,7 +69,6 @@ function settings(){
    catch{const msg=document.createElement('div');msg.className='fresh';msg.textContent='브라우저 저장이 차단되어 이번 창에만 적용됩니다.';document.body.append(msg);setTimeout(()=>msg.remove(),4000)}
  }
 }
-const availableSources=()=>Object.entries(srcname).filter(([k])=>all.some(r=>r.s===k));
 let last,lastScored;
 function initStats(){
 for(const r of all){
@@ -87,8 +86,8 @@ last=all.at(-1)||{t:''};lastScored=all.filter(r=>r.rating).at(-1);
 $('#stamp').innerHTML='<div>'+(lastScored?'마지막 확인 승점':'저장된 경기')+'</div><div class="rank"><b>'+nfmt(lastScored?.rating||all.length)+'</b><span>'+(lastScored?'점':'전')+'</span></div><div><i class="status"></i>'+((lastScored||last).t?esc((lastScored||last).t.slice(0,16).replaceAll('-','.'))+' 기준':all.length?'기록 기준':'첫 경기 대기 중')+'</div>';
 }
 initStats();
-let src='all',tab='home',chart='rating',a=all,ho='both',basis='play',hq='',role='',elem='',floor=0,sort='count',asc=false,combo='l2',pairMin=3,pairSort='count',pairAsc=false,filter=[],pg=1,gameQ='',result='',rule='',gMode='any',gPage=1,ban='both',chartData=[],downloads=[],groups=[],historyStack=[];
-const scope=()=>{let res=all.filter(r=>src==='all'||r.s===src),per=$('#period').value,ord=$('#order').value;
+let tab='home',chart='rating',a=all,ho='both',basis='play',hq='',role='',elem='',floor=0,sort='count',asc=false,combo='l2',pairMin=3,pairSort='count',pairAsc=false,filter=[],pg=1,gameQ='',result='',rule='',gMode='any',gPage=1,ban='both',chartData=[],downloads=[],groups=[],historyStack=[];
+const scope=()=>{let res=all,per=$('#period').value,ord=$('#order').value;
  if(per!=='all')res=per.includes('-')?res.filter(r=>r.t.startsWith(per)):res.slice(-Number(per));
  return res.filter(r=>ord==='all'||(ord==='unknown'?r.first==null:r.first===(ord==='first')))};
 function gid(g,title){return groups.push({g,title})-1}
@@ -96,14 +95,14 @@ function statBtn(g,title,txt,cls='num'){return btn('group',gid(g,title),txt,cls)
 function gameRow(r,small=false){
  let t=stamp(r),point=r.rating?nfmt(r.rating):'',score=point?point+(r.delta?'<small class="'+(r.delta>0?'win':'loss')+'">'+(r.delta>0?'+':'')+r.delta+'</small>':'<small>승점</small>'):'';
  return btn('match',r.n,'<div class="result '+(r.win?'win':'loss')+'">'+(r.win?'승리':'패배')+'<small>'+esc(t)+'</small></div>'+
- (!small?'<div class="name">'+esc(r.opponent||srcname[r.s])+'<small>'+order(r)+(r.rule?' · '+esc(r.rule):'')+'</small></div>':'')+
+ (!small?'<div class="name">'+esc(r.opponent||sourceLabel)+'<small>'+order(r)+(r.rule?' · '+esc(r.rule):'')+'</small></div>':'')+
  '<div class="twoteams">'+(r.draft?team(r,'L',small?32:41)+vs+team(r,'R',small?32:41):'<span class="muted">'+(r.quit?'상대 통신 종료 · 픽 전 승리':'결과만 기록')+'</span>')+'</div>'+
  (!small?'<span class="axislabel gameorder">'+(r.full?'':r.draft?'일부 미확인':'')+'</span>':'')+
  '<div class="mpoint">'+score+'</div>'+icon('arrow'),'matchrow'+(small?' compact':''))
 }
 function overview(){
  let w=won(a),t=a.length,last=a.slice(-10),run=0;
- for(const r of [...a].reverse()){if(r.win!==a.at(-1).win||r.n!==a.at(-1).n-run||r.s!==a.at(-1).s)break;run++}
+ for(const r of [...a].reverse()){if(r.win!==a.at(-1).win||r.n!==a.at(-1).n-run)break;run++}
  const side=b=>{let s=a.filter(r=>r.first===b);return !s.length&&b===null?'':'<div class="statrow"><span>'+(b===null?'미확인':b?'선픽':'후픽')+'</span><small>'+wl(s)+'</small><b>'+wr(s)+'</b></div>'};
  return panel(head('승패 요약<span>'+t+'전</span>',run>=2?'<span class="pill">'+run+(a.at(-1).win?'연승':'연패')+'</span>':'')+
  '<div class="mainnum"><div class="ring" style="--pc:'+wr(a)+'"><div><small>승률</small><b>'+wr(a)+'</b></div></div><div class="breakout"><div class="bigwl"><b class="win">'+w+'승</b><i></i><b class="loss">'+(t-w)+'패</b></div>'+side(true)+side(false)+side(null)+'</div></div>'+
@@ -115,7 +114,7 @@ function trend(){
  const values=data.map(d=>d.v), hi=rolling?100:Math.ceil((Math.max(...values)+4)/10)*10,lo=rolling?0:Math.floor((Math.min(...values)-4)/10)*10,top=values.at(-1);
  let svg='<defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#4279e3" stop-opacity=".20"/><stop offset="1" stop-color="#4279e3" stop-opacity=".01"/></linearGradient></defs>',labels='';
  for(let i=0;i<5;i++){let y=i*25;labels+='<span class="y" style="bottom:'+y+'%">'+(rolling?y+'%':nfmt(Math.round(lo+(hi-lo)*i/4)))+'</span>';svg+='<path d="M0 '+(200-y*2)+'H700" fill="none" stroke="'+(i===2?'#cbd7ea':'#e7ecf4')+'" stroke-dasharray="'+(i===2?'4 4':'none')+'"/>'}
- let segments=[];data.forEach((d,i)=>{d.x=data.length===1?50:100*i/(data.length-1);d.y=(d.v-lo)/(hi-lo)*100;if(!i||!rolling&&(data[i-1].r.s!==d.r.s||data[i-1].r.n+1!==d.r.n))segments.push([]);segments.at(-1).push(d)});
+ let segments=[];data.forEach((d,i)=>{d.x=data.length===1?50:100*i/(data.length-1);d.y=(d.v-lo)/(hi-lo)*100;if(!i||!rolling&&data[i-1].r.n+1!==d.r.n)segments.push([]);segments.at(-1).push(d)});
  for(let seg of segments){
  let line=seg.map(d=>(d.x*7).toFixed(2)+' '+(200-d.y*2).toFixed(2)).join(' L');
  if(seg.length===1)svg+='<circle cx="'+seg[0].x*7+'" cy="'+(200-seg[0].y*2)+'" r="3" fill="#487ee8"/>';
@@ -209,8 +208,7 @@ function home(){
  '<div class="grid bottomgrid">'+panel(head('자주 픽한 영웅',more('heroes'))+heroTable('L',true)+note('승률은 최종 밴을 제외한 실제 출전 기준입니다.'))+
  panel(head('최근 경기',more('games'),'outline')+a.slice(-7).reverse().map(r=>gameRow(r,true)).join('')+note(icon('shield')+' 3픽 보호　 <b class="loss">⁄</b> 최종 밴　 왼쪽이 내 팀입니다.'))+'</div>'+gap+
  '<div class="grid">'+panel(head('자주 쓴 2인 조합',more('teams'))+(duo.length?duo.map(([k,g])=>{let ids=k.split('|');return rowgroup(g,ids.map(sn).join(' + '),'<span class="hero">'+ids.map(c=>pic(c,32)).join('')+esc(ids.map(sn).join(' + '))+'</span><small>'+wl(g)+'</small>'+ratebar(g,false))}).join(''):empty()))+
- panel(head('개전 규칙별 전적','<small>기록 화면 기준</small>')+rules.map(([k,g])=>rowgroup(g,'개전 규칙 · '+k,'<span class="hero">'+esc(k)+'</span><small>'+wl(g)+'</small>'+ratebar(g))).join(''))+'</div>'+gap+
- (availableSources().length>1?panel(head('출처별 전적','<small>기간·선후픽 필터 적용 전</small>')+'<div class="sourceStats row">'+[['all',srcname.all],...availableSources()].map(([k])=>{let g=all.filter(r=>k==='all'||r.s===k);return btn('src',k,'<small>'+srcname[k]+' · '+g.length+'전</small><b>'+wr(g)+'</b>　'+wl(g))}).join('')+'</div>'+note('출처를 선택하면 해당 기록만 볼 수 있습니다.')):'')
+ panel(head('개전 규칙별 전적','<small>기록 화면 기준</small>')+rules.map(([k,g])=>rowgroup(g,'개전 규칙 · '+k,'<span class="hero">'+esc(k)+'</span><small>'+wl(g)+'</small>'+ratebar(g))).join(''))+'</div>'
 }
 function summaryTiles(stats){return '<div class="tileline">'+stats.map(([title,g])=>statBtn(g,title,'<span>'+esc(title)+'</span><b class="'+cssrate(g)+'">'+wr(g)+'</b><small>'+g.length+'전 · '+wl(g)+'</small>','')).join('')+'</div>'}
 function detailHero(key){
@@ -354,7 +352,7 @@ function detailGame(r){
  r[k].map((c,i)=>'<div class="pickrow '+(r[b]===i?'ban':'')+'"><span>'+(i+1)+'</span>'+hero(c,k,'',36)+'<small class="push '+(r[b]===i?'loss':i===2?'win':'')+'">'+(r[b]===i?'최종 밴':i===2?icon('shield')+' 보호':r[b]!=null?'출전':'밴 미상')+'</small></div>').join(''))
  };
  const names={draft:'프리밴 · 픽',final:'최종 픽',lineup:'실제 출전',result:'결과 화면'};
- const sub=[r.t||'#'+r.id,srcname[r.s],r.rule?'개전 규칙 '+r.rule:'',r.rating?nfmt(r.rating)+'점'+(r.delta?' ('+(r.delta>0?'+':'')+r.delta+')':''):''].filter(Boolean);
+ const sub=[r.t||'#'+r.id,sourceLabel,r.rule?'개전 규칙 '+r.rule:'',r.rating?nfmt(r.rating)+'점'+(r.delta?' ('+(r.delta>0?'+':'')+r.delta+')':''):''].filter(Boolean);
  let seq='';
  if(r.first!=null&&r.draft){
  const main=r.first?r.L:r.R,sec=r.first?r.R:r.L;
@@ -372,12 +370,7 @@ function groupDetails(idx,page=1){
 }
 function info(){
  const num=all.filter(r=>r.draft).length;
- const rows=availableSources().map(([k,t])=>{
-   const g=all.filter(r=>r.s===k);
-   return '<tr><td class="tl">'+esc(t)+'</td><td>'+g.length+'전</td><td>'+wl(g)+'</td><td>'+wr(g)+'</td></tr>'
- }).join('');
- modal('<h2>전적 집계 기준</h2>','<div class="dialogbody"><h3>내 컴퓨터의 전적</h3><p>결과를 확인한 '+all.length+'경기를 집계했습니다. 게임에서 표시하는 전체 시즌 전적과 다를 수 있습니다.</p>'+
- (rows?'<div class="scroll"><table><thead><tr><th class="tl">출처</th><th>기록</th><th>승패</th><th>승률</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'')+
+ modal('<h2>전적 집계 기준</h2>','<div class="dialogbody"><h3>내 컴퓨터의 전적</h3><p>자동 기록에서 승패를 확인한 '+all.length+'경기만 집계합니다. 게임에서 표시하는 전체 시즌 전적과 다를 수 있습니다.</p>'+
  '<h3>화면 판독</h3><p>픽을 확인한 경기는 '+num+'전입니다. 승패만 확인한 경기는 전체 승률에 포함합니다. 판독을 보완한 영웅과 선후픽은 경기 상세에 표시합니다. 캡처가 흐리거나 화면이 가려지면 일부 정보가 누락되거나 잘못 표시될 수 있습니다.</p>'+
  '<h3>영웅과 조합</h3><p>픽률은 팀별 픽 기록이 있는 경기 중 해당 영웅을 고른 비율입니다. 최종 밴률은 해당 영웅을 고르고 최종 밴을 확인한 경기 중 그 영웅이 밴된 비율입니다. 3픽 보호도 분모에 포함합니다.</p>'+
  '<p>영웅과 조합의 승률은 실제 출전 기준입니다. 영웅 분석에서 5인 픽을 선택하면 최종 밴된 영웅도 포함합니다. 상대 통계도 내 승률을 표시합니다. 프리밴은 팀별로 집계하며, 미확인 영웅은 제외합니다. 한 경기가 여러 조합에 포함될 수 있습니다.</p>'+
@@ -391,11 +384,7 @@ function onboarding(){
  btn('action','profile','프로필 설정','choice')+'</div>')
 }
 function draw(){
- const sources=availableSources(),multiple=sources.length>1;
- if(!multiple||!sources.some(([k])=>k===src))src='all';
  a=scope();groups=[];downloads=a;
- $('#sources').hidden=!multiple;
- $('#sources').innerHTML=multiple?[['all',srcname.all],...sources].map(([k,t])=>btn('src',k,t,k===src?'on':'')).join(''):'';
  $('.filters').hidden=!all.length;
  $all('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
  $('#stage').innerHTML=!all.length?onboarding():a.length?({home,heroes,teams,bans,games}[tab])():panel(empty('조건에 맞는 경기가 없습니다. 기간 또는 선후픽을 변경하세요.')+'<div style="text-align:center;padding-bottom:30px">'+btn('action','reset','전체 보기','choice')+'</div>');
@@ -406,7 +395,7 @@ function draw(){
 function download(){
  const cells=v=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
  const names=['출처','경기 시각(KST)','기록 ID','상대','내 승패','내 순서','승점','개전 규칙','내 프리밴 1','내 프리밴 2','상대 프리밴 1','상대 프리밴 2',...[1,2,3,4,5].map(n=>'내 '+n+'픽'),...[1,2,3,4,5].map(n=>'상대 '+n+'픽'),'밴된 내 영웅','내가 밴한 상대','내 출전','상대 출전','메모'];
- const csv=[names,...downloads.map(r=>[srcname[r.s],r.t,r.id,r.opponent,r.win?'승':'패',order(r),r.rating,r.rule,...[...r.B,...r.L,...r.R,r.L[r.i],r.R[r.j]].map(c=>c?label(c):''),r.l.map(label).join(' · '),r.r.map(label).join(' · '),r.memo])].map(row=>row.map(cells).join(',')).join('\r\n');
+ const csv=[names,...downloads.map(r=>[sourceLabel,r.t,r.id,r.opponent,r.win?'승':'패',order(r),r.rating,r.rule,...[...r.B,...r.L,...r.R,r.L[r.i],r.R[r.j]].map(c=>c?label(c):''),r.l.map(label).join(' · '),r.r.map(label).join(' · '),r.memo])].map(row=>row.map(cells).join(',')).join('\r\n');
  const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');
  link.href=url;link.download='월드아레나_전적_'+downloads.length+'전.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000)
 }
@@ -428,8 +417,7 @@ document.addEventListener('click',e=>{
  if(d.group!=null){groupDetails(+d.group);return}
  if(d.listpage){groupDetails(...d.listpage.split(':').map(Number));return}
  if(d.tab){tab=d.tab;clean()}
- if(d.src){src=d.src;pg=gPage=1;}
- if(d.action==='reset'){src='all';$('#period').value=$('#order').value='all';clean()}
+ if(d.action==='reset'){$('#period').value=$('#order').value='all';clean()}
  if(d.action==='clearFilters'){filter=[];pg=1}
  if(d.action==='clearGames')clearGames();
  if(d.chart)chart=d.chart;
@@ -442,7 +430,7 @@ document.addEventListener('click',e=>{
  if(d.ban)ban=d.ban;
  if(d.gp)gPage=+d.gp;if(d.pg)pg=+d.pg;
  draw();
- if(d.gp||d.pg||d.tab||d.src)window.scrollTo({top:d.tab||d.src?0:Math.max(0,$('#stage').getBoundingClientRect().top+scrollY-15),behavior:'instant'})
+ if(d.gp||d.pg||d.tab)window.scrollTo({top:d.tab?0:Math.max(0,$('#stage').getBoundingClientRect().top+scrollY-15),behavior:'instant'})
 });
 document.addEventListener('change',e=>{
  const id=e.target.id,v=e.target.value;
