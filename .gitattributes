@@ -1,0 +1,10 @@
+* text=auto
+*.npz binary
+*.py text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.css text eol=lf
+*.tpl text eol=lf
+*.spec text eol=lf
+*.md text eol=lf
+*.txt text eol=crlf
